@@ -1,0 +1,140 @@
+{
+  "passed": true,
+  "url": "http://localhost:5173",
+  "timestamp": "2026-12-01T17:11:10.908Z",
+  "summary": {
+    "stepsCount": 11,
+    "totalCollisions": 0,
+    "totalClipped": 0,
+    "totalTruncated": 0,
+    "consoleErrorsCount": 0,
+    "pageErrorsCount": 0,
+    "webglErrorsCount": 0
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "webglErrors": [],
+  "steps": [
+    {
+      "step": "01_orbit_initial",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "01_orbit_initial.png"
+    },
+    {
+      "step": "02_drag_360",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "02_drag_360.png"
+    },
+    {
+      "step": "03_four_pi_board",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "03_four_pi_board.png"
+    },
+    {
+      "step": "04_textbook_rays_and_focus_hover",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "04_textbook_rays_and_focus_hover.png"
+    },
+    {
+      "step": "05_present_step_1_to_5",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "05_present_step_1_to_5.png"
+    },
+    {
+      "step": "06_region_hover",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "06_region_hover.png"
+    },
+    {
+      "step": "07_deserts_3d_wasd_island",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "07_deserts_3d_wasd_island.png"
+    },
+    {
+      "step": "08_oceans_feedback_loop_running",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "08_oceans_feedback_loop_running.png"
+    },
+    {
+      "step": "09_gas_sliders_updated",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "09_gas_sliders_updated.png"
+    },
+    {
+      "step": "10_region_gas_matrix_global_avg",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "10_region_gas_matrix_global_avg.png"
+    },
+    {
+      "step": "11_equations_journal_tab",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "11_equations_journal_tab.png"
+    }
+  ]
+}
