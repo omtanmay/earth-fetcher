@@ -70,7 +70,6 @@ function drawPolygonRings(
 
 export interface EarthProceduralMaps {
   dataMap: THREE.CanvasTexture;
-  cloudMap: THREE.CanvasTexture;
 }
 
 let cachedMaps: EarthProceduralMaps | null = null;
@@ -124,6 +123,7 @@ export function getEarthProceduralMaps(): EarthProceduralMaps {
     const v = y / H;
     const latDeg = 90 - v * 180;
     const absLat = Math.abs(latDeg);
+    const ny = v * 9.0;
 
     for (let x = 0; x < W; x++) {
       const u = x / W;
@@ -133,24 +133,22 @@ export function getEarthProceduralMaps(): EarthProceduralMaps {
       const angle = u * Math.PI * 2;
       const nx = Math.cos(angle) * 4.5 + 5.0;
       const nz = Math.sin(angle) * 4.5 + 5.0;
-      const ny = v * 9.0;
-
-      const coastDetail = fbm2(nx * 2.8 + ny * 0.7, nz * 2.8 - ny * 0.6, 4);
-      const ridgeDetail = 1 - Math.abs(fbm2(nx * 5.2, nz * 5.2 + ny * 3.0, 4) * 2 - 1);
-      const fine = fbm2(nx * 10.0 + 3, nz * 10.0 + ny * 6.0, 3);
 
       const baseMask = maskPixels[idx] / 255;
-      // Preserve real Natural Earth coastlines while adding micro-relief
+      const coastDetail = fbm2(nx * 2.8 + ny * 0.7, nz * 2.8 - ny * 0.6, 3);
       const landSignal = baseMask + (coastDetail - 0.5) * 0.08;
 
+      let ridgeDetail = 0;
       let mtnBoost = 0;
       if (landSignal > 0.36) {
+        ridgeDetail = 1 - Math.abs(fbm2(nx * 5.2, nz * 5.2 + ny * 3.0, 3) * 2 - 1);
         for (const m of MOUNTAIN_RANGES) {
           const dLon = (lonDeg - m.lon) / m.rLon;
           const dLat = (latDeg - m.lat) / m.rLat;
           mtnBoost = Math.max(mtnBoost, m.h * Math.exp(-(dLon * dLon + dLat * dLat)));
         }
       }
+      const fine = fbm2(nx * 10.0 + 3, nz * 10.0 + ny * 6.0, 2);
 
       const elev = Math.max(
         0,
@@ -185,44 +183,6 @@ export function getEarthProceduralMaps(): EarthProceduralMaps {
   dataMap.magFilter = THREE.LinearFilter;
   dataMap.needsUpdate = true;
 
-  // 3. Wispy Trade-Wind & Storm-Track Cloud Map (2048x1024)
-  const cloudCanvas = document.createElement('canvas');
-  cloudCanvas.width = 2048;
-  cloudCanvas.height = 1024;
-  const cctx = cloudCanvas.getContext('2d')!;
-  const cImg = cctx.createImageData(2048, 1024);
-  const cOut = cImg.data;
-
-  for (let y = 0; y < 1024; y++) {
-    const v = y / 1024;
-    const latRad = (0.5 - v) * Math.PI;
-    const stormBelt = 0.78 + 0.22 * Math.cos(latRad * 4.5);
-
-    for (let x = 0; x < 2048; x++) {
-      const u = x / 2048;
-      const angle = u * Math.PI * 2;
-      const nx = Math.cos(angle) * 4.6 + 11.0;
-      const nz = Math.sin(angle) * 4.6 + 7.0;
-      const swirl = fbm2(nx * 1.4 + v * 3.0, nz * 1.4 - v * 2.2, 4);
-      const wispy = fbm2(nx * 3.8 + swirl * 3.2, nz * 3.8 + v * 7.5, 5) * stormBelt;
-      const alpha = Math.max(0, Math.min(1, (wispy - 0.50) * 3.4));
-
-      const i = (y * 2048 + x) * 4;
-      cOut[i] = 255;
-      cOut[i + 1] = 250;
-      cOut[i + 2] = 240;
-      cOut[i + 3] = Math.round(alpha * 195);
-    }
-  }
-  cctx.putImageData(cImg, 0, 0);
-
-  const cloudMap = new THREE.CanvasTexture(cloudCanvas);
-  cloudMap.wrapS = THREE.RepeatWrapping;
-  cloudMap.wrapT = THREE.ClampToEdgeWrapping;
-  cloudMap.minFilter = THREE.LinearMipmapLinearFilter;
-  cloudMap.magFilter = THREE.LinearFilter;
-  cloudMap.needsUpdate = true;
-
-  cachedMaps = { dataMap, cloudMap };
+  cachedMaps = { dataMap };
   return cachedMaps;
 }

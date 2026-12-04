@@ -10,6 +10,8 @@ interface PainterlyEarthProps {
   season: SeasonId;
   peelProgress: number;
   freezeRotation?: boolean;
+  atmosphereOn?: boolean;
+  globalTempK?: number;
   hoveredRegion: RegionId | null;
   onHoverRegion: (id: RegionId | null) => void;
   onSelectRegion: (id: RegionId) => void;
@@ -33,7 +35,9 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uDataMap;
   uniform vec3 uSunDir;
   uniform float uTime;
-  uniform float uSeasonVal; // 0=spring, 1=summer, 2=autumn, 3=winter
+  uniform vec4 uSeasonWeights; // x=spring, y=summer, z=autumn, w=winter
+  uniform float uAtmosOn;      // 1.0=normal, 0.0=bare-rock snowball
+  uniform float uGlobalTempK;  // live equilibrium temperature (K)
   uniform vec3 uFocusDir;
   uniform float uFocusStrength;
   uniform vec3 uFocusAccent;
@@ -120,20 +124,20 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     float bumpScale = 4.6 * landMask;
     vec3 bumpedN = normalize(N - tangent * (hR - hL) * bumpScale - bitangent * (hU - hD) * bumpScale);
 
-    // Seasonal blend weights
-    float isWinter = smoothstep(2.0, 3.0, uSeasonVal);
-    float isSummer = smoothstep(0.4, 1.0, uSeasonVal) * (1.0 - smoothstep(1.0, 1.9, uSeasonVal));
-    float isAutumn = smoothstep(1.3, 2.0, uSeasonVal) * (1.0 - smoothstep(2.0, 2.8, uSeasonVal));
-    float isSpring = 1.0 - smoothstep(0.0, 0.9, uSeasonVal);
+    // Direct 4-way seasonal blend weights (no backward crossing during cycle)
+    float isSpring = uSeasonWeights.x;
+    float isSummer = uSeasonWeights.y;
+    float isAutumn = uSeasonWeights.z;
+    float isWinter = uSeasonWeights.w;
     float wSum = max(0.001, isSpring + isSummer + isAutumn + isWinter);
 
-    // Polar ice cap & high mountain snow peaks (Rockies, Andes, Himalayas, Alps)
-    float snowLat = mix(69.0, 56.0, isWinter);
-    snowLat = mix(snowLat, 74.5, isSummer);
-    float icePerturb = (fbm3(p * 8.0) - 0.5) * 6.5;
+    // Polar ice cap, winter sea-ice, & northern continental snowpack expansion
+    float snowLat = 69.0 * isSpring + 74.5 * isSummer + 65.5 * isAutumn + 54.0 * isWinter;
+    float icePerturb = (fbm3(p * 8.0) - 0.5) * 7.5;
     float polarIce = smoothstep(snowLat - 2.5, snowLat + 2.5, abs(latDeg) + icePerturb);
-    float peakIce = smoothstep(0.73, 0.84, geoElev + isWinter * 0.05) * landMask;
-    float iceMask = clamp(max(polarIce, peakIce), 0.0, 1.0);
+    float nhWinterSnow = smoothstep(38.0, 50.0, latDeg + icePerturb * 0.9 + geoElev * 16.0) * landMask * isWinter;
+    float peakIce = smoothstep(0.73 - isWinter * 0.11, 0.84 - isWinter * 0.09, geoElev) * landMask;
+    float iceMask = clamp(max(max(polarIce, peakIce), nhWinterSnow), 0.0, 1.0);
 
     // Realistic Deep Sapphire-Teal Ocean Bathymetry & Turquoise Reefs
     vec3 oceanAbyss = vec3(0.032, 0.19, 0.40);
@@ -143,26 +147,25 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     vec3 oceanCol = mix(oceanAbyss, oceanMid, smoothstep(0.22, 0.70, deepShelf + texFine * 0.24));
     oceanCol = mix(oceanCol, oceanReef, shoreBorder * 0.85);
 
-    // Natural Earth Biomes with Vibrant Clarity
+    // Natural Earth Biomes with Vibrant Seasonal Clarity
     vec3 rainforestCol = mix(vec3(0.08, 0.38, 0.22), vec3(0.16, 0.56, 0.30), fineNoise);
     vec3 desertCol = mix(vec3(0.79, 0.58, 0.34), vec3(0.91, 0.74, 0.46), fineNoise);
 
-    vec3 tempSpring = mix(vec3(0.18, 0.56, 0.32), vec3(0.32, 0.66, 0.38), fineNoise);
-    vec3 tempSummer = mix(vec3(0.15, 0.48, 0.26), vec3(0.26, 0.60, 0.34), fineNoise);
-    vec3 tempAutumn = mix(vec3(0.68, 0.44, 0.20), vec3(0.84, 0.62, 0.26), fineNoise);
-    vec3 tempWinter = mix(vec3(0.58, 0.66, 0.72), vec3(0.84, 0.90, 0.96), fineNoise);
+    vec3 tempSpring = mix(vec3(0.18, 0.60, 0.35), vec3(0.38, 0.72, 0.42), fineNoise);
+    vec3 tempSummer = mix(vec3(0.14, 0.48, 0.25), vec3(0.25, 0.60, 0.33), fineNoise);
+    vec3 tempAutumn = mix(vec3(0.72, 0.40, 0.15), vec3(0.92, 0.66, 0.22), fineNoise);
+    vec3 tempWinter = mix(vec3(0.62, 0.74, 0.84), vec3(0.90, 0.96, 1.00), fineNoise);
     vec3 temperateCol = (tempSpring * isSpring + tempSummer * isSummer + tempAutumn * isAutumn + tempWinter * isWinter) / wSum;
 
-    float tundraBand = smoothstep(56.0, 64.0, latDeg + icePerturb * 0.5) * landMask;
+    float tundraBand = smoothstep(54.0, 62.0, latDeg + icePerturb * 0.5) * landMask;
     vec3 tundraSummer = mix(vec3(0.36, 0.48, 0.32), vec3(0.56, 0.46, 0.32), fineNoise);
-    vec3 tundraWinter = vec3(0.88, 0.94, 0.99);
-    vec3 tundraCol = mix(tundraSummer, tundraWinter, clamp(isWinter * 1.15 + isAutumn * 0.45, 0.0, 1.0));
+    vec3 tundraWinter = vec3(0.90, 0.96, 1.00);
+    vec3 tundraCol = mix(tundraSummer, tundraWinter, clamp(isWinter + isAutumn * 0.42, 0.0, 1.0));
 
     vec3 landCol = temperateCol;
     landCol = mix(landCol, rainforestCol, 1.0 - smoothstep(0.14, 0.34, arid));
     landCol = mix(landCol, desertCol, smoothstep(0.56, 0.80, arid));
     landCol = mix(landCol, tundraCol, tundraBand);
-    // Mountain relief & alpine rock shading
     vec3 mtnRock = vec3(0.46, 0.42, 0.40);
     landCol = mix(landCol, mtnRock, smoothstep(0.60, 0.76, geoElev) * 0.48);
     landCol *= 0.84 + 0.30 * smoothstep(0.25, 0.78, ridge);
@@ -175,6 +178,12 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     vec3 iceCol = mix(iceShadow, iceSun, smoothstep(0.28, 0.72, fineNoise + geoElev * 0.2));
     albedo = mix(albedo, iceCol, iceMask);
 
+    // Atmos OFF -> Snowball / Bare-Rock Earth visual frost
+    float snowballMix = 1.0 - clamp(uAtmosOn, 0.0, 1.0);
+    vec3 bareFrostOcean = mix(vec3(0.36, 0.64, 0.84), vec3(0.84, 0.94, 1.00), smoothstep(0.25, 0.75, fineNoise + deepShelf * 0.25));
+    vec3 bareFrostLand = mix(vec3(0.70, 0.86, 0.98), vec3(0.96, 0.98, 1.00), smoothstep(0.22, 0.75, fineNoise + geoElev * 0.25));
+    albedo = mix(albedo, mix(bareFrostOcean, bareFrostLand, landMask), snowballMix * 0.88);
+
     // Crisp Realistic Day/Night Lighting + Subtle Warm Twilight Rim
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(vViewDir);
@@ -185,28 +194,26 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     float diffuse = smoothstep(-0.08, 0.88, bumpNdotL);
     vec3 dayTint = mix(vec3(0.68, 0.80, 0.98), vec3(1.0, 0.97, 0.89), diffuse);
 
-    // Subtle realistic twilight glow (no thick pink stripe!)
-    float terminator = exp(-pow((sphereNdotL - 0.01) / 0.065, 2.0));
-    vec3 terminatorGlow = vec3(1.0, 0.52, 0.32) * terminator * 0.16;
+    // Subtle realistic twilight glow (only when atmosphere is present)
+    float terminator = exp(-pow((sphereNdotL - 0.01) / 0.048, 2.0));
+    vec3 terminatorGlow = vec3(1.0, 0.54, 0.34) * terminator * 0.12 * uAtmosOn;
 
-    // Deep #1B204A Indigo Night Side with delicate coastal city lights
-    vec3 deepIndigoNight = vec3(0.106, 0.125, 0.290);
-    vec3 nightCol = mix(deepIndigoNight, albedo * vec3(0.18, 0.22, 0.42), 0.48);
-    float cityGlow = smoothstep(0.77, 0.89, noise3(p * 32.0)) * landMask * (1.0 - iceMask) * (1.0 - smoothstep(55.0, 68.0, abs(latDeg)));
-    nightCol += vec3(1.0, 0.80, 0.36) * cityGlow * (1.0 - dayFactor) * 0.72;
+    // Clean Midnight-Indigo Night Side (#141733), zero yellow speckles
+    vec3 midnightIndigo = vec3(0.078, 0.090, 0.200);
+    vec3 nightCol = mix(midnightIndigo, albedo * vec3(0.14, 0.17, 0.34), 0.32);
 
     vec3 litCol = mix(nightCol, albedo * dayTint, dayFactor) + terminatorGlow;
 
     // Ocean sun-glint ripples
     vec3 oceanRippleN = normalize(N + vec3(rippleWave - 0.5, 0.0, (fineNoise - 0.5)) * 0.14);
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(oceanRippleN, H), 0.0), 52.0) * (1.0 - landMask) * (1.0 - iceMask) * dayFactor;
+    float spec = pow(max(dot(oceanRippleN, H), 0.0), 52.0) * (1.0 - landMask) * (1.0 - iceMask) * (1.0 - snowballMix * 0.8) * dayFactor;
     litCol += vec3(1.0, 0.95, 0.80) * spec * 0.58;
 
-    // Atmospheric Fresnel scattering rim
+    // Atmospheric Fresnel scattering rim (fades when Atmos: OFF)
     float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
     vec3 rimCol = mix(vec3(0.36, 0.48, 0.95), vec3(0.24, 0.82, 1.0), dayFactor);
-    litCol += rimCol * fresnel * 0.52;
+    litCol += rimCol * fresnel * 0.52 * uAtmosOn;
 
     if (uFocusStrength > 0.01) {
       float distAngle = acos(clamp(dot(p, normalize(uFocusDir)), -1.0, 1.0));
@@ -224,27 +231,77 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
 
 const CLOUD_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormalWorld;
-  varying vec2 vUv;
+  varying vec3 vPosition;
   void main() {
-    vUv = uv;
+    vPosition = position;
     vNormalWorld = normalize(mat3(modelMatrix) * normal);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
 const CLOUD_FRAGMENT_SHADER = /* glsl */ `
-  uniform sampler2D uCloudMap;
   uniform vec3 uSunDir;
   uniform float uPeel;
+  uniform float uTime;
+  uniform float uAtmosOn;
   varying vec3 vNormalWorld;
-  varying vec2 vUv;
+  varying vec3 vPosition;
+
+  float hash3(vec3 p) {
+    p = fract(p * 0.3183099 + vec3(0.13, 0.29, 0.19));
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+
+  float noise3(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash3(i + vec3(0,0,0)), hash3(i + vec3(1,0,0)), f.x),
+          mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x),
+          mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y),
+      f.z
+    );
+  }
+
+  float fbm3(vec3 p) {
+    float v = 0.0;
+    float a = 0.52;
+    for (int i = 0; i < 4; i++) {
+      v += a * noise3(p);
+      p = p * 2.08 + vec3(1.9, 3.7, 2.3);
+      a *= 0.49;
+    }
+    return v;
+  }
 
   void main() {
-    vec4 c = texture2D(uCloudMap, vUv);
-    float day = smoothstep(-0.15, 0.35, dot(normalize(vNormalWorld), normalize(uSunDir)));
-    vec3 col = mix(vec3(0.28, 0.34, 0.62), c.rgb, day);
-    float fadeOut = 1.0 - smoothstep(0.1, 0.5, uPeel);
-    gl_FragColor = vec4(col, c.a * 0.62 * fadeOut);
+    vec3 p = normalize(vPosition);
+    // Gentle Coriolis trade-wind curl in 3D sphere coordinates (zero vertical stretching)
+    float coriolis = sin(p.y * 3.14159) * 0.52 + uTime * 0.012;
+    float cs = cos(coriolis);
+    float sn = sin(coriolis);
+    vec3 q = vec3(p.x * cs - p.z * sn, p.y, p.x * sn + p.z * cs);
+
+    vec3 curl = vec3(
+      fbm3(q * 2.3 + vec3(3.1, 1.4, 2.2)),
+      fbm3(q * 2.3 + vec3(0.7, 4.9, 1.6)),
+      fbm3(q * 2.3 + vec3(5.2, 2.1, 3.8))
+    ) - 0.5;
+
+    float lat = asin(clamp(p.y, -1.0, 1.0));
+    float belt = 0.80 + 0.20 * cos(lat * 4.2);
+    float wispy = fbm3((q + curl * 0.42) * 3.9 + vec3(6.4, 1.8, -2.9)) * belt;
+    float cloudAlpha = smoothstep(0.49, 0.72, wispy);
+
+    float day = smoothstep(-0.14, 0.36, dot(normalize(vNormalWorld), normalize(uSunDir)));
+    vec3 nightCloud = vec3(0.16, 0.20, 0.40);
+    vec3 dayCloud = vec3(1.0, 0.98, 0.94);
+    vec3 col = mix(nightCloud, dayCloud, day);
+    float fadeOut = (1.0 - smoothstep(0.1, 0.5, uPeel)) * uAtmosOn;
+    gl_FragColor = vec4(col, cloudAlpha * 0.58 * fadeOut);
   }
 `;
 
@@ -264,6 +321,7 @@ const ATMO_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uTime;
   uniform float uPeel;
+  uniform float uAtmosOn;
 
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
@@ -284,7 +342,7 @@ const ATMO_FRAGMENT_SHADER = /* glsl */ `
     float coralHint = (0.16 + 0.10 * sin(uTime * 1.4)) * smoothstep(0.2, 0.8, uPeel);
     vec3 finalCol = mix(peelTint, vec3(1.0, 0.45, 0.34), coralHint);
 
-    float alpha = fresnel * mix(0.42, 0.68, smoothstep(0.0, 1.0, uPeel));
+    float alpha = fresnel * mix(0.42, 0.68, smoothstep(0.0, 1.0, uPeel)) * uAtmosOn;
     gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.74));
   }
 `;
@@ -400,75 +458,85 @@ function RegionBeacon({
   );
 }
 
+const AXIAL_TILT_RAD = (23.5 * Math.PI) / 180; // 0.41015 rad
+const AXIS_NORTH_PTS = [new THREE.Vector3(0, 1.0, 0), new THREE.Vector3(0, 1.24, 0)];
+const AXIS_SOUTH_PTS = [new THREE.Vector3(0, -1.0, 0), new THREE.Vector3(0, -1.24, 0)];
+
 export function PainterlyEarth({
   season,
   peelProgress,
   freezeRotation = false,
+  atmosphereOn = true,
+  globalTempK = 287.8,
   hoveredRegion,
   onHoverRegion,
   onSelectRegion,
 }: PainterlyEarthProps) {
-  const { dataMap, cloudMap } = useMemo(() => getEarthProceduralMaps(), []);
+  const { dataMap } = useMemo(() => getEarthProceduralMaps(), []);
   const earthGroupRef = useRef<THREE.Group>(null);
   const cloudMeshRef = useRef<THREE.Mesh>(null);
   const atmoMeshRef = useRef<THREE.Mesh>(null);
   const pointerDownPos = useRef<{ x: number; y: number } | null>(null);
 
   const focusStrengthRef = useRef(0);
-  const seasonNumericRef = useRef(1);
   const focusDirRef = useRef(new THREE.Vector3(0, 1, 0));
   const focusColorRef = useRef(new THREE.Color('#38D6FF'));
+  const seasonTargetVec = useMemo(() => new THREE.Vector4(0, 1, 0, 0), []);
 
-  const seasonTarget = useMemo(() => {
-    const map: Record<SeasonId, number> = {
-      spring: 0,
-      summer: 1,
-      autumn: 2,
-      winter: 3,
-    };
-    return map[season];
-  }, [season]);
+  useMemo(() => {
+    seasonTargetVec.set(
+      season === 'spring' ? 1 : 0,
+      season === 'summer' ? 1 : 0,
+      season === 'autumn' ? 1 : 0,
+      season === 'winter' ? 1 : 0
+    );
+  }, [season, seasonTargetVec]);
 
-  const sunDirection = useMemo(
-    () => new THREE.Vector3(-3.0, 1.65, 2.2).normalize(),
-    []
-  );
+  // Ecliptic sun direction (y=0) so +/-23.5 deg axial rotation produces exact solstice & equinox terminators
+  const eclipticSunDir = useMemo(() => new THREE.Vector3(-0.988, 0.0, 0.154).normalize(), []);
 
   const earthUniforms = useMemo(
     () => ({
       uDataMap: { value: dataMap },
-      uSunDir: { value: sunDirection },
+      uSunDir: { value: eclipticSunDir },
       uTime: { value: 0 },
-      uSeasonVal: { value: 1.0 },
+      uSeasonWeights: { value: new THREE.Vector4(0, 1, 0, 0) },
+      uAtmosOn: { value: 1.0 },
+      uGlobalTempK: { value: 287.8 },
       uFocusDir: { value: new THREE.Vector3(0, 1, 0) },
       uFocusStrength: { value: 0.0 },
       uFocusAccent: { value: new THREE.Color('#38D6FF') },
     }),
-    [dataMap, sunDirection]
+    [dataMap, eclipticSunDir]
   );
 
   const cloudUniforms = useMemo(
     () => ({
-      uCloudMap: { value: cloudMap },
-      uSunDir: { value: sunDirection },
+      uSunDir: { value: eclipticSunDir },
       uPeel: { value: 0 },
+      uTime: { value: 0 },
+      uAtmosOn: { value: 1.0 },
     }),
-    [cloudMap, sunDirection]
+    [eclipticSunDir]
   );
 
   const atmoUniforms = useMemo(
     () => ({
-      uSunDir: { value: sunDirection },
+      uSunDir: { value: eclipticSunDir },
       uTime: { value: 0 },
       uPeel: { value: 0 },
+      uAtmosOn: { value: 1.0 },
     }),
-    [sunDirection]
+    [eclipticSunDir]
   );
 
   useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime();
+    const dtSmooth = Math.min(1, delta * 5.5);
     earthUniforms.uTime.value = t;
     atmoUniforms.uTime.value = t;
+    cloudUniforms.uTime.value = t;
+
     const smoothPeel = THREE.MathUtils.lerp(
       atmoUniforms.uPeel.value,
       peelProgress,
@@ -477,12 +545,22 @@ export function PainterlyEarth({
     atmoUniforms.uPeel.value = smoothPeel;
     cloudUniforms.uPeel.value = smoothPeel;
 
-    seasonNumericRef.current = THREE.MathUtils.lerp(
-      seasonNumericRef.current,
-      seasonTarget,
-      Math.min(1, delta * 4.5)
+    const smoothAtmos = THREE.MathUtils.lerp(
+      earthUniforms.uAtmosOn.value,
+      atmosphereOn ? 1.0 : 0.0,
+      dtSmooth
     );
-    earthUniforms.uSeasonVal.value = seasonNumericRef.current;
+    earthUniforms.uAtmosOn.value = smoothAtmos;
+    atmoUniforms.uAtmosOn.value = smoothAtmos;
+    cloudUniforms.uAtmosOn.value = smoothAtmos;
+
+    earthUniforms.uGlobalTempK.value = THREE.MathUtils.lerp(
+      earthUniforms.uGlobalTempK.value,
+      globalTempK,
+      dtSmooth
+    );
+
+    earthUniforms.uSeasonWeights.value.lerp(seasonTargetVec, Math.min(1, delta * 4.5));
 
     if (cloudMeshRef.current) {
       cloudMeshRef.current.rotation.y += delta * 0.025;
@@ -491,6 +569,7 @@ export function PainterlyEarth({
     if (atmoMeshRef.current) {
       const targetScale = 1.042 + smoothPeel * 0.24;
       atmoMeshRef.current.scale.setScalar(targetScale);
+      atmoMeshRef.current.visible = smoothAtmos > 0.015;
     }
 
     if (earthGroupRef.current) {
@@ -518,11 +597,15 @@ export function PainterlyEarth({
       }
 
       const tiltTarget =
-        season === 'summer' ? 0.20 : season === 'winter' ? -0.20 : 0.08;
+        season === 'summer'
+          ? AXIAL_TILT_RAD
+          : season === 'winter'
+          ? -AXIAL_TILT_RAD
+          : 0.0;
       earthGroupRef.current.rotation.z = THREE.MathUtils.lerp(
         earthGroupRef.current.rotation.z,
         tiltTarget,
-        Math.min(1, delta * 3)
+        Math.min(1, delta * 4.2)
       );
     }
 
@@ -570,7 +653,7 @@ export function PainterlyEarth({
             document.body.style.cursor = 'auto';
           }}
         >
-          <sphereGeometry args={[1, 192, 192]} />
+          <sphereGeometry args={[1, 128, 96]} />
           <shaderMaterial
             vertexShader={EARTH_VERTEX_SHADER}
             fragmentShader={EARTH_FRAGMENT_SHADER}
@@ -578,8 +661,16 @@ export function PainterlyEarth({
           />
         </mesh>
 
+        {/* Sleek North/South Spin Axis Tilt Needles (+/- 23.5 deg visual indicator) */}
+        <Line points={AXIS_NORTH_PTS} color="#38D6FF" lineWidth={1.5} transparent opacity={0.58} />
+        <Line points={AXIS_SOUTH_PTS} color="#7B93FF" lineWidth={1.5} transparent opacity={0.48} />
+        <mesh position={[0, 1.25, 0]}>
+          <sphereGeometry args={[0.02, 10, 10]} />
+          <meshBasicMaterial color="#FFF6E5" />
+        </mesh>
+
         <mesh ref={cloudMeshRef} scale={1.013}>
-          <sphereGeometry args={[1, 128, 128]} />
+          <sphereGeometry args={[1, 96, 72]} />
           <shaderMaterial
             vertexShader={CLOUD_VERTEX_SHADER}
             fragmentShader={CLOUD_FRAGMENT_SHADER}
@@ -604,7 +695,7 @@ export function PainterlyEarth({
 
       {/* Fresnel-Only Transparent Atmosphere Peel Shell */}
       <mesh ref={atmoMeshRef} scale={1.042}>
-        <sphereGeometry args={[1, 128, 128]} />
+        <sphereGeometry args={[1, 96, 72]} />
         <shaderMaterial
           vertexShader={ATMO_VERTEX_SHADER}
           fragmentShader={ATMO_FRAGMENT_SHADER}

@@ -40,6 +40,11 @@ body,
   overflow-x: clip;
 }
 
+.font-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
 /* Custom sleek midnight scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -113,6 +118,36 @@ body,
   box-shadow:
     inset 0 2px 0 rgba(255, 252, 244, 0.9),
     0 1px 0 #d9c8a9;
+}
+
+.pop-pill-indigo {
+  background: linear-gradient(180deg, #252b5e 0%, #181d42 100%);
+  color: #fff6e5;
+  border: 1.5px solid rgba(255, 246, 229, 0.22);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 245, 214, 0.32),
+    0 4px 0 #0b0e24,
+    0 10px 22px rgba(10, 12, 32, 0.36);
+  transition:
+    transform 0.25s var(--ease-pop),
+    box-shadow 0.25s var(--ease-pop),
+    border-color 0.2s ease;
+}
+
+.pop-pill-indigo:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(56, 214, 255, 0.55);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 245, 214, 0.45),
+    0 6px 0 #0b0e24,
+    0 14px 26px rgba(56, 214, 255, 0.18);
+}
+
+.pop-pill-indigo:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 245, 214, 0.2),
+    0 1px 0 #0b0e24;
 }
 
 /* Igloo spatial glass card */

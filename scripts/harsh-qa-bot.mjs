@@ -207,6 +207,15 @@ async function main() {
   await page.waitForTimeout(300);
   await snap('07_deserts_3d_wasd_island.png', '07_deserts_3d_wasd_island');
 
+  // 07b: Quick check Poles & Rainforests sculpted dioramas
+  await page.locator('[data-qa-panel="island-switcher"] button', { hasText: 'Poles' }).click();
+  await page.waitForTimeout(650);
+  await snap('07b_poles_3d_island.png', '07b_poles_3d_island');
+
+  await page.locator('[data-qa-panel="island-switcher"] button', { hasText: 'Rainforests' }).click();
+  await page.waitForTimeout(650);
+  await snap('07c_rainforests_3d_island.png', '07c_rainforests_3d_island');
+
   // 08: Switch to Oceans -> Run 50-Yr Ocean Feedback Loop
   await page.locator('[data-qa-panel="island-switcher"] button', { hasText: 'Oceans' }).click();
   await page.waitForTimeout(500);
@@ -227,10 +236,25 @@ async function main() {
   await page.waitForTimeout(500);
   await snap('10_region_gas_matrix_global_avg.png', '10_region_gas_matrix_global_avg');
 
+  // 10b: Select individual H2O gas pill inside Matrix
+  await page
+    .locator('[data-qa-panel="region-matrix-modal"] button', { hasText: 'H₂O' })
+    .first()
+    .click();
+  await page.waitForTimeout(350);
+  await snap('10b_matrix_h2o_selected.png', '10b_matrix_h2o_selected');
+
   // 11: Press Tab to open Equations & Quantum Lab Journal
   await page.keyboard.press('Tab');
   await page.waitForTimeout(500);
   await snap('11_equations_journal_tab.png', '11_equations_journal_tab');
+
+  // 11b: Switch to 2. Research Index tab
+  await page
+    .locator('[data-qa-panel="equations-journal-modal"] button', { hasText: '2. Research Index' })
+    .click();
+  await page.waitForTimeout(350);
+  await snap('11b_journal_research_index.png', '11b_journal_research_index');
 
   const totalCollisions = steps.reduce((acc, s) => acc + s.collisions.length, 0);
   const totalClipped = steps.reduce((acc, s) => acc + s.clipped.length, 0);

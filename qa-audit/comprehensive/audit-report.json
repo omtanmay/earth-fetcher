@@ -1,0 +1,286 @@
+{
+  "passed": true,
+  "url": "http://localhost:5174",
+  "timestamp": "2026-12-04T09:53:19.361Z",
+  "checks": {
+    "rebrandValid": true,
+    "clutterRemovedValid": true,
+    "luxuryLayoutValid": true,
+    "presentBarRemoved": true,
+    "matrixButtonRemoved": true,
+    "researchIndexRemoved": true,
+    "ibdpB2Checks": true,
+    "fourPiConsistent340_3": true,
+    "lowGhgStaysFrozen": true,
+    "polesLowGhgYear50Hud": "Globe\nPoles (N/S)\nα 0.71\n•\nIabs 93 W/m²\n•\n259.0 K",
+    "maxGhgMeltsPoles": true,
+    "polesMaxGhgHud": "Globe\nPoles (N/S)\nα 0.30\n•\nIabs 224 W/m²\n•\n272.9 K",
+    "maxGhgThawsTundra": true,
+    "tundraDefaultHud": "Globe\nTundra\nα 0.42\n•\nIabs 209 W/m²\n•\n272.1 K",
+    "tundraWinterHud": "Globe\nTundra\nα 0.78\n•\nIabs 21 W/m²\n•\n264.7 K",
+    "tundraThawedHud": "Globe\nTundra\nα 0.20\n•\nIabs 289 W/m²\n•\n284.0 K",
+    "oceansYear50Hud": "Globe\nOceans\nα 0.05\n•\nIabs 369 W/m²\n•\n303.2 K",
+    "oceansYear50LowGhgHud": "Globe\nOceans\nα 0.08\n•\nIabs 357 W/m²\n•\n289.3 K",
+    "oceansLowGhgParity": true,
+    "scrubberYear50Text": "2026\n2076\nYr 50\nIce 18%\n+3.4 °C",
+    "cleanToggleValid": true,
+    "wienSpectrumValid": true,
+    "islandUxControlsValid": true,
+    "winterTundraFreezes": true
+  },
+  "summary": {
+    "stepsCount": 20,
+    "totalCollisions": 0,
+    "totalClipped": 0,
+    "totalTruncated": 0,
+    "totalUnderscores": 0,
+    "consoleErrorsCount": 0,
+    "pageErrorsCount": 0,
+    "webglErrorsCount": 0
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "webglErrors": [],
+  "steps": [
+    {
+      "step": "01_globe_orbit_sun_check",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "01_globe_orbit_sun_check.png"
+    },
+    {
+      "step": "02_globe_4pi_board",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "02_globe_4pi_board.png"
+    },
+    {
+      "step": "03_globe_rays_clean",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "03_globe_rays_clean.png"
+    },
+    {
+      "step": "03b_globe_winter_tilt_snow",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "03b_globe_winter_tilt_snow.png"
+    },
+    {
+      "step": "04_equations_ibdp_b2",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "04_equations_ibdp_b2.png"
+    },
+    {
+      "step": "05_deserts_wide",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "05_deserts_wide.png"
+    },
+    {
+      "step": "06_deserts_zoom_ir_mechanism",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "06_deserts_zoom_ir_mechanism.png"
+    },
+    {
+      "step": "07_rainforests_calm_sky",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "07_rainforests_calm_sky.png"
+    },
+    {
+      "step": "08_temperate_air_temple",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "08_temperate_air_temple.png"
+    },
+    {
+      "step": "08b_temperate_winter_snow",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "08b_temperate_winter_snow.png"
+    },
+    {
+      "step": "09_poles_default",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "09_poles_default.png"
+    },
+    {
+      "step": "10_poles_max_ghg_melted",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "10_poles_max_ghg_melted.png"
+    },
+    {
+      "step": "11_tundra_default",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "11_tundra_default.png"
+    },
+    {
+      "step": "11b_tundra_winter_frozen",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "11b_tundra_winter_frozen.png"
+    },
+    {
+      "step": "12_tundra_50yr_high_ghg_thawed",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "12_tundra_50yr_high_ghg_thawed.png"
+    },
+    {
+      "step": "13_tundra_50yr_low_ghg_frozen",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "13_tundra_50yr_low_ghg_frozen.png"
+    },
+    {
+      "step": "14_oceans_year_0",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "14_oceans_year_0.png"
+    },
+    {
+      "step": "15_oceans_year_50_high_ghg",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "15_oceans_year_50_high_ghg.png"
+    },
+    {
+      "step": "16_oceans_year_50_low_ghg_frozen",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "16_oceans_year_50_low_ghg_frozen.png"
+    },
+    {
+      "step": "17_aerosol_cooling_reflection",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "underscoreMatches": [],
+      "screenshot": "17_aerosol_cooling_reflection.png"
+    }
+  ]
+}

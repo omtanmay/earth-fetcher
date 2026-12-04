@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
+import { SUN_POSITION } from '../../data/climateData';
 
 interface SunAndCosmosProps {
   peelProgress: number;
@@ -58,23 +59,26 @@ const SUN_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = max(dot(normalize(vNormal), normalize(vViewDir)), 0.0);
-    float cells = fbm(vPos * 7.5 + vec3(uTime * 0.25, -uTime * 0.18, uTime * 0.2));
+    float cells = fbm(vPos * 7.5 + vec3(uTime * 0.28, -uTime * 0.20, uTime * 0.22));
+    float flare = 0.5 + 0.5 * sin(uTime * 1.6 + cells * 9.0 + vPos.y * 6.0);
     vec3 core = vec3(1.0, 0.96, 0.84);   // #FFF5D6
     vec3 mid = vec3(1.0, 0.72, 0.06);    // #FFB80F
     vec3 limb = vec3(1.0, 0.36, 0.22);   // #FF5C38
 
     vec3 col = mix(limb, mid, smoothstep(0.05, 0.50, ndv));
     col = mix(col, core, smoothstep(0.45, 0.92, ndv) * (0.72 + 0.32 * cells));
-    col += vec3(1.0, 0.65, 0.15) * smoothstep(0.58, 0.82, cells) * 0.22;
+    col += vec3(1.0, 0.70, 0.20) * smoothstep(0.54, 0.84, cells) * (0.18 + 0.14 * flare);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-// Smooth additive volumetric radial corona (no hard circle edges!)
+// Smooth additive volumetric radial corona with gentle flare shimmer
 const CORONA_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying vec3 vLocalPos;
   void main() {
+    vLocalPos = position;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vNormal = normalize(mat3(modelMatrix) * normal);
     vViewDir = normalize(cameraPosition - wp.xyz);
@@ -83,19 +87,24 @@ const CORONA_VERTEX = /* glsl */ `
 `;
 
 const CORONA_FRAGMENT = /* glsl */ `
+  uniform float uTime;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying vec3 vLocalPos;
   void main() {
     float ndv = max(dot(normalize(vNormal), normalize(vViewDir)), 0.0);
-    float glow = pow(ndv, 3.6) * 0.62;
-    vec3 col = mix(vec3(1.0, 0.38, 0.24), vec3(1.0, 0.80, 0.25), ndv);
+    float shimmer = 0.92 + 0.08 * sin(uTime * 1.8 + vLocalPos.x * 5.0 - vLocalPos.y * 4.0);
+    float glow = pow(ndv, 3.4) * 0.64 * shimmer;
+    vec3 col = mix(vec3(1.0, 0.38, 0.24), vec3(1.0, 0.82, 0.28), ndv);
     gl_FragColor = vec4(col, glow);
   }
 `;
 
 export function SunAndCosmos({ peelProgress }: SunAndCosmosProps) {
   const iglooRingsRef = useRef<THREE.Group>(null);
+  const starsRef = useRef<THREE.Points>(null);
   const sunUniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
+  const coronaUniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
 
   const starsGeo = useMemo(() => {
     const count = 480;
@@ -135,9 +144,16 @@ export function SunAndCosmos({ peelProgress }: SunAndCosmosProps) {
     return pts;
   }, []);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const t = clock.getElapsedTime();
     sunUniforms.uTime.value = t;
+    coronaUniforms.uTime.value = t;
+    if (starsRef.current) {
+      // Subtle 3D parallax depth when dragging Earth
+      starsRef.current.position.x = -camera.position.x * 0.12;
+      starsRef.current.position.y = -camera.position.y * 0.12;
+      starsRef.current.rotation.y = t * 0.008;
+    }
     if (iglooRingsRef.current) {
       iglooRingsRef.current.rotation.y = t * 0.05;
       iglooRingsRef.current.rotation.x = 0.34 + peelProgress * 0.1;
@@ -147,7 +163,7 @@ export function SunAndCosmos({ peelProgress }: SunAndCosmosProps) {
 
   return (
     <group>
-      <points geometry={starsGeo}>
+      <points ref={starsRef} geometry={starsGeo}>
         <pointsMaterial
           size={0.05}
           vertexColors
@@ -167,10 +183,10 @@ export function SunAndCosmos({ peelProgress }: SunAndCosmosProps) {
         />
       </group>
 
-      {/* High-detail Volumetric Sun with seamless radial corona glow */}
-      <group position={[-2.35, 1.38, -1.05]}>
+      {/* High-detail Volumetric Sun at shared SUN_POSITION = [-2.45, 1.18, 0.35] */}
+      <group position={[SUN_POSITION[0], SUN_POSITION[1], SUN_POSITION[2]]}>
         <mesh>
-          <sphereGeometry args={[0.36, 64, 64]} />
+          <sphereGeometry args={[0.33, 64, 64]} />
           <shaderMaterial
             vertexShader={SUN_VERTEX}
             fragmentShader={SUN_FRAGMENT}
@@ -178,10 +194,11 @@ export function SunAndCosmos({ peelProgress }: SunAndCosmosProps) {
           />
         </mesh>
         <mesh>
-          <sphereGeometry args={[0.88, 48, 48]} />
+          <sphereGeometry args={[0.76, 48, 48]} />
           <shaderMaterial
             vertexShader={CORONA_VERTEX}
             fragmentShader={CORONA_FRAGMENT}
+            uniforms={coronaUniforms}
             transparent
             depthWrite={false}
             blending={THREE.AdditiveBlending}

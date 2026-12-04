@@ -10,6 +10,9 @@ export type RegionId =
 
 export type RayKind = 'sw-in' | 'aerosol' | 'albedo' | 'ir-escape' | 'ir-trapped';
 
+/** Single shared directional Sun position across all 3D light, shader, shadow, and ray modules. */
+export const SUN_POSITION: readonly [number, number, number] = [-2.45, 1.18, 0.35] as const;
+
 export interface GasState {
   co2: number; // ppm (180..900, baseline 425)
   h2o: number; // % vapor (0.5..6.5, baseline 2.8)
@@ -29,6 +32,47 @@ export const DEFAULT_GASES: GasState = {
   pm25: 22,
   pm10: 36,
 };
+
+export type ClimatePresetId = 'preindustrial' | 'today' | 'max-ghg' | 'aerosol-cool';
+
+export interface ClimatePresetSpec {
+  id: ClimatePresetId;
+  label: string;
+  shortLabel: string;
+  accentHex: string;
+  gases: GasState;
+}
+
+export const CLIMATE_PRESETS: ClimatePresetSpec[] = [
+  {
+    id: 'preindustrial',
+    label: '1850 Pre-Industrial',
+    shortLabel: '1850 Pre-Ind',
+    accentHex: '#1FD18A',
+    gases: { co2: 280, h2o: 2.3, no2: 24, co: 85, so2: 6, pm25: 10, pm10: 18 },
+  },
+  {
+    id: 'today',
+    label: '2026 Today',
+    shortLabel: '2026 Today',
+    accentHex: '#38D6FF',
+    gases: { ...DEFAULT_GASES },
+  },
+  {
+    id: 'max-ghg',
+    label: 'Max GHG Warming',
+    shortLabel: 'Max GHG',
+    accentHex: '#FF5745',
+    gases: { co2: 890, h2o: 6.4, no2: 175, co: 480, so2: 10, pm25: 12, pm10: 20 },
+  },
+  {
+    id: 'aerosol-cool',
+    label: 'Aerosol Cooling',
+    shortLabel: 'Aerosol Cool',
+    accentHex: '#7B93FF',
+    gases: { co2: 425, h2o: 2.6, no2: 48, co: 160, so2: 78, pm25: 115, pm10: 170 },
+  },
+];
 
 export interface GasSliderSpec {
   key: keyof GasState;
@@ -162,45 +206,6 @@ export interface RegionData {
   beacons: IslandBeaconMeta[];
 }
 
-export interface PresentationStepMeta {
-  step: 1 | 2 | 3 | 4 | 5;
-  title: string;
-  talkingPoint: string;
-}
-
-export const PRESENTATION_STEPS: PresentationStepMeta[] = [
-  {
-    step: 1,
-    title: 'Class Radiative Model (S₀ / 4)',
-    talkingPoint:
-      'Step 1 — Earth intercepts a flat circular disc (πR²) of solar flux S₀ = 1361 W/m², averaged across its 4πR² spherical surface to give I_in = 340 W/m².',
-  },
-  {
-    step: 2,
-    title: 'Secondary Research: 6 Biomes × 4 Seasons',
-    talkingPoint:
-      'Step 2 — Surface albedo α varies dramatically by region and season: from bright snow/ice (α ≈ 0.88) down to dark open ocean (α ≈ 0.07).',
-  },
-  {
-    step: 3,
-    title: 'Physical & Quantum Model',
-    talkingPoint:
-      'Step 3 — Greenhouse molecules absorb outgoing IR photons (jumping E₀ → E₁ for ~10⁻⁶ s) and re-emit ~50% back toward Earth; hover any ray in the key to isolate it.',
-  },
-  {
-    step: 4,
-    title: 'Regional Gas Comparison & Global Average',
-    talkingPoint:
-      'Step 4 — Compare warming gases (CO₂, H₂O, NO₂, CO) against aerosol scatterers (SO₂, PM₂.₅, PM₁₀) across all 6 regions and the weighted planetary average.',
-  },
-  {
-    step: 5,
-    title: 'Ocean Reflection & Positive Feedback Loop',
-    talkingPoint:
-      'Step 5 — Explore the 3D Ocean island with WASD and click "Run 50-Yr Ocean Feedback Loop" to watch melting ice drop α and amplify H₂O trapping.',
-  },
-];
-
 export const SEASONS: SeasonMeta[] = [
   {
     id: 'spring',
@@ -310,18 +315,18 @@ export const REGIONS: RegionData[] = [
     areaWeight: 0.06,
     accentHex: '#7B93FF',
     glowHex: 'rgba(123, 147, 255, 0.45)',
-    albedoBySeason: { spring: 0.56, summer: 0.25, autumn: 0.48, winter: 0.76 },
+    albedoBySeason: { spring: 0.56, summer: 0.42, autumn: 0.50, winter: 0.78 },
     dominantGases: [
       { formula: 'CO₂', role: 'warming', note: 'Released as permafrost thaws under warming' },
       { formula: 'CO', role: 'warming', note: 'Extends greenhouse gas lifetime via OH chemistry' },
       { formula: 'PM₂.₅', role: 'cooling', note: 'Boreal wildfire smoke scatters shortwave flux' },
     ],
     summary:
-      'Tundra exhibits Earth’s widest seasonal albedo swing—flipping from dark moss & thaw pools (α = 0.25) in Summer to snowy mirror (α = 0.76) in Winter.',
+      'Tundra exhibits Earth’s widest seasonal albedo swing—flipping from thawing moss & dark pools (α ≈ 0.22 when heated) to patchy snow (α = 0.42–0.56) and snowy winter mirror (α = 0.78).',
     physicsHighlight:
-      'Earlier spring snowmelt adds weeks of dark-surface solar absorption every decade.',
+      'Warming melts patchy snow cover into expanding dark-teal thaw pools, dropping α sharply.',
     beacons: [
-      { title: 'Permafrost Moss Ridge', note: 'Summer moss absorbs ~75% of sunlight (α = 0.25), warming frozen soil below.', pos: [-1.5, 0.4, -1.1], color: '#1FD18A' },
+      { title: 'Permafrost Moss Ridge', note: 'Patchy spring/summer snow melts under GHG warming, dropping α toward 0.22.', pos: [-1.5, 0.4, -1.1], color: '#1FD18A' },
       { title: 'Dark Thaw Pool', note: 'Meltwater pools drop local albedo abruptly and release trapped carbon.', pos: [1.4, 0.2, 1.2], color: '#FFB800' },
       { title: 'Boreal Smoke Band', note: 'Fine PM₂.₅ smoke particles scatter solar radiation back to space.', pos: [0.2, 0.65, -1.6], color: '#7B93FF' },
     ],

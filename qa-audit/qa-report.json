@@ -1,9 +1,9 @@
 {
   "passed": true,
-  "url": "http://localhost:5173",
-  "timestamp": "2026-12-01T17:11:10.908Z",
+  "url": "http://localhost:5174",
+  "timestamp": "2026-12-02T15:24:58.029Z",
   "summary": {
-    "stepsCount": 11,
+    "stepsCount": 15,
     "totalCollisions": 0,
     "totalClipped": 0,
     "totalTruncated": 0,
@@ -93,6 +93,28 @@
       "screenshot": "07_deserts_3d_wasd_island.png"
     },
     {
+      "step": "07b_poles_3d_island",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "07b_poles_3d_island.png"
+    },
+    {
+      "step": "07c_rainforests_3d_island",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "07c_rainforests_3d_island.png"
+    },
+    {
       "step": "08_oceans_feedback_loop_running",
       "viewport": {
         "width": 1440,
@@ -126,6 +148,17 @@
       "screenshot": "10_region_gas_matrix_global_avg.png"
     },
     {
+      "step": "10b_matrix_h2o_selected",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "10b_matrix_h2o_selected.png"
+    },
+    {
       "step": "11_equations_journal_tab",
       "viewport": {
         "width": 1440,
@@ -135,6 +168,17 @@
       "clipped": [],
       "truncated": [],
       "screenshot": "11_equations_journal_tab.png"
+    },
+    {
+      "step": "11b_journal_research_index",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "collisions": [],
+      "clipped": [],
+      "truncated": [],
+      "screenshot": "11b_journal_research_index.png"
     }
   ]
 }
